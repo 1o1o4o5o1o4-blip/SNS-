@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pairly | Connect & Search</title>
+    <script src="https://cdn.jsdelivr.net"></script>
+    <style>
+        :root { --p-v: #6366f1; --bg: #dae0e6; --card: #ffffff; --text: #1c1c1c; --meta: #787c7e; --border: #ccc; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; color: var(--text); }
+        header { background: var(--card); padding: 10px 40px; display: flex; align-items: center; position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .logo { font-size: 24px; font-weight: 900; color: var(--p-v); text-decoration: none; font-style: italic; letter-spacing: -1px; }
+        .main-layout { max-width: 900px; margin: 20px auto; display: grid; grid-template-columns: 1fr 300px; gap: 20px; padding: 0 15px; }
+        
+        /* 検索・投稿エリア */
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 4px; padding: 15px; margin-bottom: 15px; }
+        .input-box { width: 100%; padding: 10px; margin: 5px 0; border: 1px solid #edeff1; background: #f6f7f8; border-radius: 4px; box-sizing: border-box; }
+        .btn { padding: 10px; background: var(--p-v); color: white; border: none; border-radius: 20px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 5px; }
+        
+        /* フィード */
+        .post { background: var(--card); border: 1px solid var(--border); border-radius: 4px; display: flex; margin-bottom: 10px; cursor: pointer; }
+        .post:hover { border-color: #898989; }
+        .votes { background: rgba(0,0,0,0.02); width: 40px; padding: 10px 0; text-align: center; font-weight: bold; }
+        .content { padding: 10px; flex: 1; min-width: 0; }
+        .title { font-size: 18px; font-weight: 600; margin: 5px 0; }
+        .body-preview { font-size: 14px; color: #4a4a4a; max-height: 100px; overflow: hidden; }
+        .meta { font-size: 12px; color: var(--meta); }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<header>
+    <a href="#" class="logo" onclick="location.reload()">Pairly</a>
+    <div style="margin-left: 20px;">
+        <button onclick="toggleView('sns')" style="border:none; background:none; cursor:pointer; font-weight:bold;">💬 SNS</button>
+        <button onclick="toggleView('search')" style="border:none; background:none; cursor:pointer; font-weight:bold;">🔍 検索</button>
+    </div>
+</header>
+
+<div class="main-layout">
+    <main>
+        <!-- 投稿エリア (SNSモード時のみ) -->
+        <div id="post-ui" class="card">
+            <h3 style="margin:0 0 10px 0; font-size:16px;">Pairly に新しく投稿</h3>
+            <input type="text" id="post-title" class="input-box" placeholder="タイトルを入力...">
+            <textarea id="post-body" class="input-box" style="height:80px;" placeholder="本文 (Markdown対応)..."></textarea>
+            <button onclick="submitPost()">🚀 投稿する (Tokenが必要)</button>
+        </div>
+
+        <!-- 検索エリア (検索モード時のみ) -->
+        <div id="search-ui" class="card hidden">
+            <h3 style="margin:0 0 10px 0; font-size:16px;">🔍 Scratchフォーラム爆速検索</h3>
+            <input type="text" id="search-q" class="input-box" placeholder="キーワードを入力...">
+            <button onclick="runSearch()" style="background:#2196F3;">Googleで結果を表示</button>
+        </div>
+
+        <div id="feed"></div>
+    </main>
+
+    <aside>
+        <div class="card" style="position: sticky; top: 80px;">
+            <h4 style="margin:0;">r/Pairly</h4>
+            <p style="font-size: 12px; color: var(--meta);">GitHubをデータベースにしたReddit風SNS & 爆速検索ポータル</p>
+            <hr style="border:0.5px solid #eee;">
+            <p style="font-size: 12px;">※投稿にはGitHubトークンが必要です。自分のリポジトリへの書き込み権限を持つトークンを入力してください。</p>
+        </div>
+    </aside>
+</div>
+
+<script>
+    const REPO = "1o1o4o5o1o4-blip/Odakyu21-";
+
+    // ビュー切り替え
+    function toggleView(mode) {
+        document.getElementById('post-ui').classList.toggle('hidden', mode !== 'sns');
+        document.getElementById('search-ui').classList.toggle('hidden', mode !== 'search');
+    }
+
+    // 検索実行
+    function runSearch() {
+        const q = document.getElementById('search-q').value;
+        window.open(`https://www.google.com{encodeURIComponent(q)}`, '_blank');
+    }
+
+    // SNS投稿 (GitHub API POST)
+    async function submitPost() {
+        const title = document.getElementById('post-title').value;
+        const body = document.getElementById('post-body').value;
+        if (!title) return alert("タイトルを入力してください");
+
+        const token = prompt("GitHub Personal Access Tokenを入力してください\n(リポジトリへの書き込み権限が必要です)");
+        if (!token) return;
+
+        const res = await fetch(`https://api.github.com{REPO}/issues`, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title, body })
+        });
+
+        if (res.ok) {
+            alert("投稿成功！反映まで数十秒かかります。");
+            location.reload();
+        } else {
+            alert("エラー: トークンが正しくないか、権限がありません。");
+        }
+    }
+
+    // フィード読み込み (Cache機能付き)
+    async function loadFeed() {
+        const url = `https://api.github.com{REPO}/issues?state=all&sort=created&_=${Date.now()}`;
+        try {
+            const res = await fetch(url);
+            const data = await res.json();
+            const feed = document.getElementById('feed');
+            
+            feed.innerHTML = data.map(item => `
+                <div class="post" onclick="window.open('${item.html_url}', '_blank')">
+                    <div class="votes">▲<br>${item.comments}</div>
+                    <div class="content">
+                        <div class="meta">Posted by u/${item.user.login} • ${new Date(item.created_at).toLocaleDateString()}</div>
+                        <h2 class="title">${item.title}</h2>
+                        <div class="body-preview">${marked.parse(item.body || '')}</div>
+                    </div>
+                </div>
+            `).join('');
+        } catch (e) {
+            document.getElementById('feed').innerHTML = "⚠️ 読み込みエラー。1分後に試してください。";
+        }
+    }
+    loadFeed();
+</script>
+</body>
+</html>
